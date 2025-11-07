@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FEDF Art Gallery — Browse Artworks</title>
+  <style>
+    :root{--accent:#29081e;--muted:#f4f4f7;--text:#222}
+    body{font-family:Inter,system-ui,Segoe UI,Arial;margin:0;color:var(--text);background:linear-gradient(180deg,#f6eaf6 0%,#f3e6f8 100%)}
+    header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:rgba(241,244,239,0.85);backdrop-filter:blur(6px);box-shadow:0 1px 6px rgba(20,20,40,0.05)}
+    .brand{display:flex;gap:12px;align-items:center;font-weight:700;color:var(--accent)}
+    .brand .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#f8dff3,#dfe9ff);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+    nav{display:flex;gap:10px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:700}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid rgba(0,0,0,0.06);color:var(--accent)}
+    main{max-width:1200px;margin:26px auto;padding:0 18px}
+    .toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px;flex-wrap:wrap}
+    .search{display:flex;gap:8px;align-items:center}
+    .search input{padding:10px 12px;border-radius:8px;border:1px solid #e6e7ef;width:320px}
+    .gallery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+    .artwork-card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(20,20,40,0.06);display:flex;flex-direction:column}
+    .artwork-img{width:100%;height:180px;object-fit:cover;display:block}
+    .artwork-body{padding:12px;flex:1;display:flex;flex-direction:column}
+    .artwork-title{font-weight:700;color:#423459;margin:0 0 6px}
+    .artwork-artist{color:#666;font-size:14px;margin-bottom:6px}
+    .artwork-meta{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .artwork-price{font-weight:800;color:var(--accent)}
+    .artwork-actions{display:flex;gap:8px;margin-top:12px}
+    .counts{display:flex;gap:8px;align-items:center;font-weight:700;color:#555}
+    footer{max-width:1200px;margin:28px auto;padding:20px;color:#666;font-size:14px;text-align:center}
+    @media (max-width:720px){ .search input{width:100%} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">FG</div>
+      <div>
+        FEDF Art Gallery
+        <div style="font-size:12px;color:#6b6b7a;font-weight:600">Curated local & digital works</div>
+      </div>
+    </div>
+
+    <nav>
+      <div id="user-area" style="display:flex;align-items:center;gap:12px">
+        <div id="user-name" style="font-weight:700;color:#423459">Welcome, Guest</div>
+        <div class="counts">❤️ <span id="wish-count">0</span></div>
+        <a href="details.html" class="counts" title="View cart" aria-label="View cart">🛒 <span id="cart-count">0></span>
+        <button id="btn-signout" class="btn btn-ghost" style="display:none">Sign out</button>
+        <a id="btn-home" class="btn btn-ghost" href="Home page.html">Home</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <div class="toolbar">
+      <div class="search" role="search">
+        <input id="search" placeholder="Search artworks, artist names..." />
+        <button class="btn btn-ghost" id="btn-clear">Clear</button>
+      </div>
+      <div style="color:#666">Showing <span id="result-count">0</span> artworks</div>
+    </div>
+
+    <section class="gallery-grid" id="gallery-grid" aria-live="polite"></section>
+  </main>
+
+  <footer>© FEDF Art Gallery — click View for details</footer>
+
+  <script>
+    // dataset (demo) - images use picsum placeholders
+    const artworks = [
+      { id: 1, title: "Water Lilies", artist: "Claude Monet", price: 250000, image: "https://picsum.photos/id/1018/1200/800", medium: "Oil on canvas", size: "200 × 300 cm", description: "A dreamy impressionist landscape study." },
+      { id: 2, title: "Starry Night", artist: "Vincent van Gogh", price: 320000, image: "https://picsum.photos/id/1025/1200/800", medium: "Oil on canvas", size: "73 × 92 cm", description: "Swirling night sky over a quiet town." },
+      { id: 3, title: "The Persistence of Memory", artist: "Salvador Dali", price: 410000, image: "https://picsum.photos/id/1035/1200/800", medium: "Oil on canvas", size: "24 × 33 cm", description: "Surreal clocks melting across a barren landscape." },
+      { id: 4, title: "Girl with a Pearl Earring", artist: "Johannes Vermeer", price: 195000, image: "https://picsum.photos/id/1027/1200/800", medium: "Oil on canvas", size: "44 × 39 cm", description: "Intimate portrait with luminous pearl earring." },
+      { id: 5, title: "Composition VIII", artist: "Wassily Kandinsky", price: 98000, image: "https://picsum.photos/id/1016/1200/800", medium: "Oil on canvas", size: "140 × 201 cm", description: "Abstract geometry and vivid color." },
+      { id: 6, title: "Untitled (Contemporary)", artist: "Shivani Solanki", price: 4200, image: "https://picsum.photos/id/1043/1200/800", medium: "Acrylic on canvas", size: "80 × 120 cm", description: "Contemporary textures and layered pigment." },
+      { id: 7, title: "Urban Echoes", artist: "Liam Parker", price: 3200, image: "https://picsum.photos/id/1050/1200/800", medium: "Mixed media", size: "60 × 90 cm", description: "A study of city rhythms and light." },
+      { id: 8, title: "Cerulean Dreams", artist: "Aisha Rahman", price: 5400, image: "https://picsum.photos/id/1003/1200/800", medium: "Oil on panel", size: "70 × 70 cm", description: "Layers of blue and reflective highlights." },
+      { id: 9, title: "Quiet Field", artist: "Hiro Tanaka", price: 6800, image: "https://picsum.photos/id/1000/1200/800", medium: "Watercolor", size: "50 × 70 cm", description: "Minimal landscape with soft washes." },
+      { id: 10, title: "Neon Bloom", artist: "Maya Ortiz", price: 7600, image: "https://picsum.photos/id/1005/1200/800", medium: "Digital print", size: "100 × 100 cm", description: "Vibrant florals with neon accents." }
+    ];
+
+    // storage keys
+    const CART_KEY = 'fedf_cart_v1';
+    const WISH_KEY = 'fedf_wish_v1';
+    let cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+    let wishlist = JSON.parse(localStorage.getItem(WISH_KEY) || '[]');
+
+    const galleryGrid = document.getElementById('gallery-grid');
+    const wishCountEl = document.getElementById('wish-count');
+    const cartCountEl = document.getElementById('cart-count');
+    const resultCount = document.getElementById('result-count');
+    const userNameEl = document.getElementById('user-name');
+    const btnSignout = document.getElementById('btn-signout');
+
+    // read username from query param (link from sign-in should include ?user=NAME)
+    const params = new URLSearchParams(window.location.search);
+    const username = params.get('user') || '';
+    if(username){
+      userNameEl.textContent = `Welcome, ${username}`;
+      btnSignout.style.display = 'inline-block';
+      // keep the link between signin and this page by preserving user if navigating; store in session to reuse
+      try{ sessionStorage.setItem('fedf_user', username); }catch(e){}
+    } else {
+      // if landing without query param, try sessionStorage
+      const s = sessionStorage.getItem('fedf_user');
+      if(s){ userNameEl.textContent = `Welcome, ${s}`; btnSignout.style.display = 'inline-block'; }
+    }
+
+    btnSignout.addEventListener('click', ()=>{
+      try{ sessionStorage.removeItem('fedf_user'); }catch(e){}
+      window.location.href = 'Home page.html';
+    });
+
+    function money(n){ return '$' + n.toLocaleString(); }
+
+    function renderCards(list){
+      galleryGrid.innerHTML = '';
+      list.forEach(a=>{
+        const article = document.createElement('article');
+        article.className = 'artwork-card';
+        article.innerHTML = `
+          <img class="artwork-img" src="${a.image}" alt="${a.title}">
+          <div class="artwork-body">
+            <h3 class="artwork-title">${a.title}</h3>
+            <div class="artwork-artist">by ${a.artist}</div>
+            <div class="artwork-meta">
+              <div class="artwork-price">${money(a.price)}</div>
+              <div style="font-size:13px;color:#888">${a.medium}</div>
+            </div>
+            <div style="margin-top:8px;color:#666;font-size:13px">${a.size}</div>
+            <div class="artwork-actions">
+              <button class="btn btn-primary" data-id="${a.id}" data-action="cart">Add to cart</button>
+              <button class="btn btn-ghost" data-id="${a.id}" data-action="wish">♥ Wishlist</button>
+              <button class="btn btn-ghost" data-id="${a.id}" data-action="view">View</button>
+            </div>
+          </div>
+        `;
+        galleryGrid.appendChild(article);
+      });
+      resultCount.textContent = list.length;
+      updateCounts();
+    }
+
+    function updateCounts(){
+      wishCountEl.textContent = wishlist.length;
+      cartCountEl.textContent = cart.length;
+    }
+
+    galleryGrid.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button[data-action]');
+      if(!btn) return;
+      const id = Number(btn.dataset.id);
+      const action = btn.dataset.action;
+      const item = artworks.find(x=>x.id===id);
+      if(!item) return;
+
+      if(action === 'cart'){
+        cart.push(item);
+        localStorage.setItem(CART_KEY, JSON.stringify(cart));
+        updateCounts();
+        alert(`Added "${item.title}" to cart.`);
+      } else if(action === 'wish'){
+        if(!wishlist.some(x=>x.id===id)){
+          wishlist.push(item);
+          localStorage.setItem(WISH_KEY, JSON.stringify(wishlist));
+          updateCounts();
+          alert(`Added "${item.title}" to wishlist.`);
+        } else {
+          alert(`"${item.title}" is already in your wishlist.`);
+        }
+      } else if(action === 'view'){
+        // navigate to details page (details.html should read ?id=)
+        // preserve user param when navigating
+        const userParam = (username || sessionStorage.getItem('fedf_user')) ? `?id=${id}&user=${encodeURIComponent(username || sessionStorage.getItem('fedf_user'))}` : `?id=${id}`;
+        window.location.href = `details.html${userParam}`;
+      }
+    });
+
+    // search/filter
+    const searchInput = document.getElementById('search');
+    const clearBtn = document.getElementById('btn-clear');
+
+    function filterAndRender(){
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = q ? artworks.filter(a=>(
+        a.title.toLowerCase().includes(q) ||
+        a.artist.toLowerCase().includes(q) ||
+        (a.medium||'').toLowerCase().includes(q)
+      )) : artworks;
+      renderCards(filtered);
+    }
+
+    searchInput.addEventListener('input', filterAndRender);
+    clearBtn.addEventListener('click', ()=>{ searchInput.value=''; filterAndRender(); });
+
+    // initial render
+    renderCards(artworks);
+  </script>
+</body>
+</html>

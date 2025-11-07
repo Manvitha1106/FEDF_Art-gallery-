@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmation - FEDF Art Gallery</title>
+    <style>
+        :root { --accent:#29081e; --muted:#f4f4f7; --text:#222; }
+        body {
+            font-family: Inter, system-ui, -apple-system, sans-serif;
+            margin: 0;
+            background: linear-gradient(180deg,#f6eaf6 0%,#f3e6f8 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        header {
+            background: rgba(241,244,239,0.85);
+            backdrop-filter: blur(6px);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+        .confirmation-box {
+            background: white;
+            padding: 3rem 2rem;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(20,20,40,0.06);
+            text-align: center;
+            max-width: 500px;
+        }
+        .confirmation-box h2 {
+            color: var(--accent);
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+        .confirmation-box p {
+            color: var(--text);
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+        footer {
+            text-align: center;
+            padding: 1rem;
+            color: #666;
+            font-size: 0.9rem;
+        }
+        .icon {
+            font-size: 3rem;
+            color: var(--accent);
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <h1>FEDF Art Gallery</h1>
+        </div>
+        <nav>
+            <a href="index.html" class="btn">Home</a>
+        </nav>
+    </header>
+
+    <main>
+        <div class="confirmation-box">
+            <div class="icon">✅</div>
+            <h2 id="thank-you-msg">Thank You for Your Purchase!</h2>
+            <p id="order-details"></p>
+            <p>We’ve sent a confirmation email with your order details.</p>
+            <a href="index.html" class="btn btn-primary">Return to Gallery</a>
+        </div>
+    </main>
+
+    <footer>
+        © 2025 FEDF Art Gallery — All rights reserved.
+    </footer>
+
+    <script>
+        const ORDER_KEY = 'fedf_order_v1';
+        const CART_KEY = 'fedf_cart_v1';
+        const orderData = JSON.parse(localStorage.getItem(ORDER_KEY) || '{}');
+
+        // Display personalized message
+        if (orderData.name) {
+            document.getElementById('thank-you-msg').textContent =
+                Thank You, ${orderData.name}!;
+        }
+
+        if (orderData.total !== undefined) {
+            document.getElementById('order-details').textContent =
+                Your total payment of $${orderData.total.toLocaleString()} has been successfully processed.;
+        } else {
+            document.getElementById('order-details').textContent =
+                'Your order has been successfully placed and will be delivered soon.';
+        }
+
+        // Clean up old data
+        localStorage.removeItem(CART_KEY);
+        localStorage.removeItem(ORDER_KEY);
+    </script>
+</body>
+</html>

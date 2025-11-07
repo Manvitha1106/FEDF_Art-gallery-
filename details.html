@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Checkout — FEDF Art Gallery</title>
+  <style>
+    :root{--accent:#29081e;--muted:#f4f4f7;--text:#222}
+    body{font-family:Inter,system-ui,Segoe UI,Arial;margin:0;color:var(--text);background:linear-gradient(180deg,#f6eaf6 0%,#f3e6f8 100%)}
+    header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:rgba(241,244,239,0.85);backdrop-filter:blur(6px);box-shadow:0 1px 6px rgba(20,20,40,0.05)}
+    .brand{display:flex;gap:12px;align-items:center;font-weight:700;color:var(--accent)}
+    .brand .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#f8dff3,#dfe9ff);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+    nav{display:flex;gap:10px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:700}
+    .btn-primary{background:var(--accent);color:#fff}
+    .layout{max-width:1200px;margin:20px auto;display:flex;gap:18px;padding:0 18px}
+    .half{background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(10,10,30,0.06);padding:16px;flex:1;min-height:320px}
+    .half h2{margin:0 0 12px;font-size:18px;color:#3b2d46}
+    .item{display:flex;gap:12px;align-items:center;padding:10px;border-radius:8px;border:1px solid #f0eef6;margin-bottom:12px}
+    .item img{width:110px;height:80px;object-fit:cover;border-radius:6px}
+    .meta{flex:1}
+    .meta .title{font-weight:700;color:#423459;margin-bottom:6px}
+    .meta .artist{color:#666;font-size:13px;margin-bottom:6px}
+    .meta .price{font-weight:800;color:var(--accent)}
+    .actions{display:flex;gap:8px;align-items:center}
+    .total-row{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px dashed #eee;margin-top:12px;font-weight:800}
+    .empty{padding:28px;text-align:center;color:#777}
+    footer{max-width:1200px;margin:20px auto;padding:12px;color:#666;font-size:13px;text-align:center}
+    @media (max-width:880px){ .layout{flex-direction:column} .item img{width:100px;height:72px} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">FG</div>
+      <div>FEDF Art Gallery</div>
+    </div>
+    <nav>
+      <a href="about.html" class="btn btn-ghost">Back to Gallery</a>
+      <a href="Home page.html" class="btn btn-ghost">Home</a>
+    </nav>
+  </header>
+
+  <main class="layout" role="main">
+    <!-- Cart (left) -->
+    <section class="half" id="cart-pane" aria-labelledby="cart-title">
+      <h2 id="cart-title">Your Cart</h2>
+      <div id="cart-items"></div>
+      <div id="cart-empty" class="empty" style="display:none">Your cart is empty.</div>
+
+      <div id="cart-footer" style="display:none">
+        <div class="total-row">
+          <div>Total</div>
+          <div id="cart-total">$0</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px">
+          <button id="clear-cart" class="btn btn-ghost">Clear cart</button>
+          <button id="btn-proceed-checkout" class="btn btn-primary">Proceed</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Wishlist (right) -->
+    <aside class="half" id="wish-pane" aria-labelledby="wish-title">
+      <h2 id="wish-title">Wishlist</h2>
+      <div id="wish-items"></div>
+      <div id="wish-empty" class="empty" style="display:none">Your wishlist is empty.</div>
+    </aside>
+  </main>
+
+  <footer>© FEDF Art Gallery</footer>
+
+  <script>
+    (function () {
+      const CART_KEY = 'fedf_cart_v1';
+      const WISH_KEY = 'fedf_wish_v1';
+
+      function load(key){ try{ return JSON.parse(localStorage.getItem(key) || '[]'); }catch(e){ return []; } }
+      function save(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch(e){} }
+
+      let cart = load(CART_KEY);
+      let wish = load(WISH_KEY);
+
+      const cartItemsEl = document.getElementById('cart-items');
+      const wishItemsEl = document.getElementById('wish-items');
+      const cartEmptyEl = document.getElementById('cart-empty');
+      const wishEmptyEl = document.getElementById('wish-empty');
+      const cartFooter = document.getElementById('cart-footer');
+      const cartTotalEl = document.getElementById('cart-total');
+      const clearCartBtn = document.getElementById('clear-cart');
+      const proceedBtn = document.getElementById('btn-proceed-checkout');
+
+      function money(n){ return '$' + Number(n).toLocaleString(); }
+
+      function renderCart(){
+        cartItemsEl.innerHTML = '';
+        if(!cart.length){
+          cartEmptyEl.style.display = 'block';
+          cartFooter.style.display = 'none';
+          return;
+        }
+        cartEmptyEl.style.display = 'none';
+        cartFooter.style.display = 'block';
+        let total = 0;
+        cart.forEach((it, idx)=>{
+          total += Number(it.price || 0);
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <img src="${it.image || 'https://picsum.photos/300/200'}" alt="${it.title}">
+            <div class="meta">
+              <div class="title">${it.title}</div>
+              <div class="artist">${it.artist || 'Unknown'}</div>
+              <div class="price">${money(it.price)}</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-ghost" data-action="remove" data-idx="${idx}">Remove</button>
+              <button class="btn btn-ghost" data-action="view" data-id="${it.id}">View</button>
+            </div>
+          `;
+          cartItemsEl.appendChild(div);
+        });
+        cartTotalEl.textContent = money(total);
+      }
+
+      function renderWish(){
+        wishItemsEl.innerHTML = '';
+        if(!wish.length){
+          wishEmptyEl.style.display = 'block';
+          return;
+        }
+        wishEmptyEl.style.display = 'none';
+        wish.forEach((it, idx)=>{
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <img src="${it.image || 'https://picsum.photos/300/200'}" alt="${it.title}">
+            <div class="meta">
+              <div class="title">${it.title}</div>
+              <div class="artist">${it.artist || 'Unknown'}</div>
+              <div class="price">${money(it.price)}</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary" data-action="move" data-idx="${idx}">Add to cart</button>
+              <button class="btn btn-ghost" data-action="remove-wish" data-idx="${idx}">Remove</button>
+              <button class="btn btn-ghost" data-action="view" data-id="${it.id}">View</button>
+            </div>
+          `;
+          wishItemsEl.appendChild(div);
+        });
+      }
+
+      function saveAll(){ save(CART_KEY, cart); save(WISH_KEY, wish); }
+
+      // initial render
+      renderCart();
+      renderWish();
+
+      // cart interactions
+      document.getElementById('cart-pane').addEventListener('click', (e)=>{
+        const btn = e.target.closest('button[data-action]');
+        if(!btn) return;
+        const action = btn.dataset.action;
+        if(action === 'remove'){
+          const idx = Number(btn.dataset.idx);
+          cart.splice(idx,1);
+          saveAll();
+          renderCart();
+        } else if(action === 'view'){
+          const id = btn.dataset.id;
+          // navigate to individual details page (if exists)
+          window.location.href = `details.html?id=${encodeURIComponent(id)}`;
+        }
+      });
+
+      // wishlist interactions
+      document.getElementById('wish-pane').addEventListener('click', (e)=>{
+        const btn = e.target.closest('button[data-action]');
+        if(!btn) return;
+        const action = btn.dataset.action;
+        const idx = Number(btn.dataset.idx);
+        if(action === 'move'){
+          const item = wish[idx];
+          if(!cart.some(x=>x.id === item.id)){
+            cart.push(item);
+          }
+          wish.splice(idx,1);
+          saveAll();
+          renderCart();
+          renderWish();
+        } else if(action === 'remove-wish'){
+          wish.splice(idx,1);
+          saveAll();
+          renderWish();
+        } else if(action === 'view'){
+          const id = btn.dataset.id;
+          window.location.href = `details.html?id=${encodeURIComponent(id)}`;
+        }
+      });
+
+      // clear cart
+      clearCartBtn.addEventListener('click', ()=>{
+        if(!cart.length) return;
+        if(confirm('Clear all items from cart?')){
+          cart = [];
+          saveAll();
+          renderCart();
+        }
+      });
+
+      // proceed -> Paynments.html (preserve user param if present)
+      proceedBtn.addEventListener('click', ()=>{
+        if(!cart.length){
+          alert('Cart is empty. Add items before proceeding.');
+          return;
+        }
+        const urlParams = new URLSearchParams(window.location.search);
+        const userFromUrl = urlParams.get('user');
+        const userFromSession = sessionStorage.getItem('fedf_user') || sessionStorage.getItem('user');
+        const user = userFromUrl || userFromSession;
+        const suffix = user ? `?user=${encodeURIComponent(user)}` : '';
+        // redirect to payments page; cart remains in localStorage
+        window.location.href = `Paynments.html${suffix}`;
+      });
+    })();
+  </script>
+</body>
+</html>
+```// filepath: c:\Users\manvi\OneDrive\Desktop\FEDF Art Gallery\details.html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Checkout — FEDF Art Gallery</title>
+  <style>
+    :root{--accent:#29081e;--muted:#f4f4f7;--text:#222}
+    body{font-family:Inter,system-ui,Segoe UI,Arial;margin:0;color:var(--text);background:linear-gradient(180deg,#f6eaf6 0%,#f3e6f8 100%)}
+    header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:rgba(241,244,239,0.85);backdrop-filter:blur(6px);box-shadow:0 1px 6px rgba(20,20,40,0.05)}
+    .brand{display:flex;gap:12px;align-items:center;font-weight:700;color:var(--accent)}
+    .brand .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#f8dff3,#dfe9ff);display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+    nav{display:flex;gap:10px;align-items:center}
+    .btn{padding:8px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:700}
+    .btn-primary{background:var(--accent);color:#fff}
+    .layout{max-width:1200px;margin:20px auto;display:flex;gap:18px;padding:0 18px}
+    .half{background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(10,10,30,0.06);padding:16px;flex:1;min-height:320px}
+    .half h2{margin:0 0 12px;font-size:18px;color:#3b2d46}
+    .item{display:flex;gap:12px;align-items:center;padding:10px;border-radius:8px;border:1px solid #f0eef6;margin-bottom:12px}
+    .item img{width:110px;height:80px;object-fit:cover;border-radius:6px}
+    .meta{flex:1}
+    .meta .title{font-weight:700;color:#423459;margin-bottom:6px}
+    .meta .artist{color:#666;font-size:13px;margin-bottom:6px}
+    .meta .price{font-weight:800;color:var(--accent)}
+    .actions{display:flex;gap:8px;align-items:center}
+    .total-row{display:flex;justify-content:space-between;align-items:center;padding-top:12px;border-top:1px dashed #eee;margin-top:12px;font-weight:800}
+    .empty{padding:28px;text-align:center;color:#777}
+    footer{max-width:1200px;margin:20px auto;padding:12px;color:#666;font-size:13px;text-align:center}
+    @media (max-width:880px){ .layout{flex-direction:column} .item img{width:100px;height:72px} }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">FG</div>
+      <div>FEDF Art Gallery</div>
+    </div>
+    <nav>
+      <a href="about.html" class="btn btn-ghost">Back to Gallery</a>
+      <a href="Home page.html" class="btn btn-ghost">Home</a>
+    </nav>
+  </header>
+
+  <main class="layout" role="main">
+    <!-- Cart (left) -->
+    <section class="half" id="cart-pane" aria-labelledby="cart-title">
+      <h2 id="cart-title">Your Cart</h2>
+      <div id="cart-items"></div>
+      <div id="cart-empty" class="empty" style="display:none">Your cart is empty.</div>
+
+      <div id="cart-footer" style="display:none">
+        <div class="total-row">
+          <div>Total</div>
+          <div id="cart-total">$0</div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:12px;gap:8px">
+          <button id="clear-cart" class="btn btn-ghost">Clear cart</button>
+          <button id="btn-proceed-checkout" class="btn btn-primary">Proceed</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Wishlist (right) -->
+    <aside class="half" id="wish-pane" aria-labelledby="wish-title">
+      <h2 id="wish-title">Wishlist</h2>
+      <div id="wish-items"></div>
+      <div id="wish-empty" class="empty" style="display:none">Your wishlist is empty.</div>
+    </aside>
+  </main>
+
+  <footer>© FEDF Art Gallery</footer>
+
+  <script>
+    (function () {
+      const CART_KEY = 'fedf_cart_v1';
+      const WISH_KEY = 'fedf_wish_v1';
+
+      function load(key){ try{ return JSON.parse(localStorage.getItem(key) || '[]'); }catch(e){ return []; } }
+      function save(key, v){ try{ localStorage.setItem(key, JSON.stringify(v)); }catch(e){} }
+
+      let cart = load(CART_KEY);
+      let wish = load(WISH_KEY);
+
+      const cartItemsEl = document.getElementById('cart-items');
+      const wishItemsEl = document.getElementById('wish-items');
+      const cartEmptyEl = document.getElementById('cart-empty');
+      const wishEmptyEl = document.getElementById('wish-empty');
+      const cartFooter = document.getElementById('cart-footer');
+      const cartTotalEl = document.getElementById('cart-total');
+      const clearCartBtn = document.getElementById('clear-cart');
+      const proceedBtn = document.getElementById('btn-proceed-checkout');
+
+      function money(n){ return '$' + Number(n).toLocaleString(); }
+
+      function renderCart(){
+        cartItemsEl.innerHTML = '';
+        if(!cart.length){
+          cartEmptyEl.style.display = 'block';
+          cartFooter.style.display = 'none';
+          return;
+        }
+        cartEmptyEl.style.display = 'none';
+        cartFooter.style.display = 'block';
+        let total = 0;
+        cart.forEach((it, idx)=>{
+          total += Number(it.price || 0);
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <img src="${it.image || 'https://picsum.photos/300/200'}" alt="${it.title}">
+            <div class="meta">
+              <div class="title">${it.title}</div>
+              <div class="artist">${it.artist || 'Unknown'}</div>
+              <div class="price">${money(it.price)}</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-ghost" data-action="remove" data-idx="${idx}">Remove</button>
+              <button class="btn btn-ghost" data-action="view" data-id="${it.id}">View</button>
+            </div>
+          `;
+          cartItemsEl.appendChild(div);
+        });
+        cartTotalEl.textContent = money(total);
+      }
+
+      function renderWish(){
+        wishItemsEl.innerHTML = '';
+        if(!wish.length){
+          wishEmptyEl.style.display = 'block';
+          return;
+        }
+        wishEmptyEl.style.display = 'none';
+        wish.forEach((it, idx)=>{
+          const div = document.createElement('div');
+          div.className = 'item';
+          div.innerHTML = `
+            <img src="${it.image || 'https://picsum.photos/300/200'}" alt="${it.title}">
+            <div class="meta">
+              <div class="title">${it.title}</div>
+              <div class="artist">${it.artist || 'Unknown'}</div>
+              <div class="price">${money(it.price)}</div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary" data-action="move" data-idx="${idx}">Add to cart</button>
+              <button class="btn btn-ghost" data-action="remove-wish" data-idx="${idx}">Remove</button>
+              <button class="btn btn-ghost" data-action="view" data-id="${it.id}">View</button>
+            </div>
+          `;
+          wishItemsEl.appendChild(div);
+        });
+      }
+
+      function saveAll(){ save(CART_KEY, cart); save(WISH_KEY, wish); }
+
+      // initial render
+      renderCart();
+      renderWish();
+
+      // cart interactions
+      document.getElementById('cart-pane').addEventListener('click', (e)=>{
+        const btn = e.target.closest('button[data-action]');
+        if(!btn) return;
+        const action = btn.dataset.action;
+        if(action === 'remove'){
+          const idx = Number(btn.dataset.idx);
+          cart.splice(idx,1);
+          saveAll();
+          renderCart();
+        } else if(action === 'view'){
+          const id = btn.dataset.id;
+          // navigate to individual details page (if exists)
+          window.location.href = `details.html?id=${encodeURIComponent(id)}`;
+        }
+      });
+
+      // wishlist interactions
+      document.getElementById('wish-pane').addEventListener('click', (e)=>{
+        const btn = e.target.closest('button[data-action]');
+        if(!btn) return;
+        const action = btn.dataset.action;
+        const idx = Number(btn.dataset.idx);
+        if(action === 'move'){
+          const item = wish[idx];
+          if(!cart.some(x=>x.id === item.id)){
+            cart.push(item);
+          }
+          wish.splice(idx,1);
+          saveAll();
+          renderCart();
+          renderWish();
+        } else if(action === 'remove-wish'){
+          wish.splice(idx,1);
+          saveAll();
+          renderWish();
+        } else if(action === 'view'){
+          const id = btn.dataset.id;
+          window.location.href = `details.html?id=${encodeURIComponent(id)}`;
+        }
+      });
+
+      // clear cart
+      clearCartBtn.addEventListener('click', ()=>{
+        if(!cart.length) return;
+        if(confirm('Clear all items from cart?')){
+          cart = [];
+          saveAll();
+          renderCart();
+        }
+      });
+
+      // proceed -> Paynments.html (preserve user param if present)
+      proceedBtn.addEventListener('click', ()=>{
+        if(!cart.length){
+          alert('Cart is empty. Add items before proceeding.');
+          return;
+        }
+        const urlParams = new URLSearchParams(window.location.search);
+        const userFromUrl = urlParams.get('user');
+        const userFromSession = sessionStorage.getItem('fedf_user') || sessionStorage.getItem('user');
+        const user = userFromUrl || userFromSession;
+        const suffix = user ? `?user=${encodeURIComponent(user)}` : '';
+        // redirect to payments page; cart remains in localStorage
+        window.location.href = `Paynments.html${suffix}`;
+      });
+    })();
+  </script>
+</body>
+</html>
